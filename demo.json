@@ -1,0 +1,8 @@
+{
+  "id": "robot-cafe",
+  "title": "Robot Café 3D",
+  "wing": "training",
+  "blurb": "A robotic coffee bar with a sensory-AI stack: a six-axis arm makes and serves drinks while vision, depth, LiDAR, force/torque and light curtains watch customers and slow or stop the arm when a hand comes close.",
+  "status": "live",
+  "sdk": { "three": "0.161.0", "@displayxr/inline3d": "1.45.1" }
+}

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Café 3D</title>
+<meta name="description" content="A robotic café in glasses-free 3D: a six-axis arm makes and serves coffee while a sensory-AI stack (vision, depth, LiDAR, force/torque, light curtains) watches customers and keeps them safe.">
+<style>
+  :root { --cyan: #39d7ff; --amber: #ffb340; --red: #ff3344; --green: #3dff9a; --orange: #ff8a3d; --glass: rgba(10, 14, 20, .62); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #15100c; color: #e9eef2; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hidden { display: none !important; }
+  button, select { font: 600 13px 'Segoe UI', sans-serif; color: #e9eef2; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.25);
+    padding: 6px 12px; border-radius: 20px; cursor: pointer; }
+  button:hover { background: rgba(57,215,255,.2); border-color: var(--cyan); }
+  button.on { border-color: var(--cyan); background: rgba(57,215,255,.16); }
+  .panel { position: fixed; background: var(--glass); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 12px 14px; z-index: 10; }
+  h3 { margin: 0 0 8px; font: 700 11px 'Segoe UI'; letter-spacing: .18em; text-transform: uppercase; color: var(--cyan); }
+  body.nohud .panel, body.nohud #bottom { display: none; }
+
+  #topbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; z-index: 11;
+    background: var(--glass); backdrop-filter: blur(10px); padding: 6px 8px 6px 14px; border-radius: 26px; border: 1px solid rgba(255,255,255,.1); white-space: nowrap; }
+  #topbar .brand { font: 800 14px 'Segoe UI'; letter-spacing: .08em; margin-right: 6px; }
+  #topbar .brand em { font-style: normal; color: var(--orange); }
+  #mode { font: 800 11px Consolas; padding: 2px 6px; border-radius: 6px; background: var(--cyan); color: #04121a; margin-left: 4px; }
+  #topbar label { font-size: 12px; opacity: .85; display: flex; align-items: center; gap: 4px; }
+  #topbar input[type=range] { width: 70px; }
+
+  #left { left: 12px; top: 62px; width: 300px; font-size: 13px; }
+  .row { display: grid; grid-template-columns: 92px 1fr; gap: 6px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .row span { opacity: .6; } .row b { font: 600 12.5px Consolas, monospace; font-weight: 600; }
+  .bar { height: 5px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), #9a7bff); transition: width .15s; }
+  #ft-wrap { margin: 2px 0 6px 98px; }
+  #ft-bar { background: linear-gradient(90deg, var(--green), var(--amber)); }
+  .safety { margin: 10px 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.3); }
+  .badge { display: inline-block; font: 800 12px Consolas; padding: 2px 8px; border-radius: 6px; letter-spacing: .08em; }
+  .badge.clear { background: var(--green); color: #032312; } .badge.slow { background: var(--amber); color: #2a1800; } .badge.stop { background: var(--red); color: #fff; animation: blink .5s infinite alternate; }
+  @keyframes blink { to { opacity: .45; } }
+  #r-reason { font-size: 12px; opacity: .8; margin: 5px 0; min-height: 16px; }
+  #r-speed { background: linear-gradient(90deg, var(--red), var(--amber), var(--green)); }
+  .speedrow { display: grid; grid-template-columns: 1fr 42px; gap: 8px; align-items: center; font: 600 12px Consolas; }
+  .j { display: grid; grid-template-columns: 82px 1fr 52px; gap: 6px; align-items: center; font-size: 11.5px; padding: 1.5px 0; }
+  .j span { opacity: .6; } .j em { font: 600 11px Consolas; font-style: normal; text-align: right; }
+  #log { list-style: none; margin: 0; padding: 0; font: 11.5px Consolas, monospace; max-height: 150px; overflow: hidden; }
+  #log li { padding: 2px 0; opacity: .9; border-bottom: 1px dashed rgba(255,255,255,.06); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #log li:first-child { color: #fff; }
+
+  #right { right: 12px; top: 62px; width: 290px; }
+  #menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .drink { text-align: left; border-radius: 10px; padding: 7px 9px; display: grid; grid-template-columns: 1fr auto; gap: 0 6px; }
+  .drink b { font-size: 13px; } .drink span { font-size: 12px; color: var(--orange); } .drink small { grid-column: 1 / 3; font-size: 10.5px; opacity: .6; font-weight: 400; }
+  #queue { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+  #queue li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 6px; border-radius: 6px; margin-bottom: 3px; background: rgba(255,255,255,.04); }
+  #queue li em { font-style: normal; font-size: 11px; opacity: .75; white-space: nowrap; }
+  #queue li.making { border-left: 3px solid var(--amber); } #queue li.ready { border-left: 3px solid var(--green); } #queue li.kiosk { opacity: .7; }
+  #queue li.empty { opacity: .6; }
+  #stats { font-size: 11.5px; opacity: .7; margin-top: 8px; }
+
+  #bottom { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 10; text-align: center; max-width: calc(100vw - 640px); min-width: 420px;
+    background: var(--glass); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 10px 16px; }
+  #order-title { font: 700 15px 'Segoe UI'; }
+  #stages { margin: 7px 0 5px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; }
+  #stages span { padding: 3px 9px; border-radius: 12px; background: rgba(255,255,255,.07); opacity: .7; }
+  #stages span.done { background: rgba(61,255,154,.15); color: var(--green); opacity: 1; }
+  #stages span.now { background: var(--amber); color: #241400; opacity: 1; font-weight: 700; }
+  #stages i { opacity: .4; font-style: normal; }
+  #step { font: 600 12.5px Consolas, monospace; color: var(--cyan); }
+
+  #toasts { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 12; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+  .toast { background: rgba(8,10,16,.82); border-left: 3px solid var(--cyan); padding: 7px 14px; border-radius: 6px; font-size: 13.5px; transition: opacity .5s, transform .5s; }
+  .toast.good { border-color: var(--green); } .toast.warn { border-color: var(--amber); }
+  .toast.out { opacity: 0; transform: translateY(-8px); }
+
+  #intro { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(10,8,6,.55), rgba(10,8,6,.85)); }
+  #intro .card { max-width: 640px; background: rgba(14,16,20,.92); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 26px 30px; }
+  #intro h1 { margin: 0; font: 800 34px 'Segoe UI'; letter-spacing: .04em; } #intro h1 em { font-style: normal; color: var(--orange); }
+  #intro p { opacity: .85; line-height: 1.5; font-size: 14.5px; }
+  #intro ul { padding-left: 18px; line-height: 1.6; font-size: 14px; opacity: .9; }
+  #intro kbd { background: rgba(255,255,255,.14); border-radius: 4px; padding: 0 5px; font: 600 12px Consolas; }
+  #b-start { font-size: 16px; padding: 10px 26px; background: linear-gradient(90deg, var(--orange), #ff5a8a); border: 0; margin-top: 6px; }
+  #loading { position: fixed; bottom: 18px; right: 18px; z-index: 31; opacity: .8; font-size: 13px; }
+  @media (max-width: 1100px) { #left { display: none; } #bottom { max-width: calc(100vw - 330px); min-width: 0; left: 12px; transform: none; } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/",
+    "@displayxr/inline3d": "https://cdn.jsdelivr.net/npm/@displayxr/inline3d@1.45.1/js/inline3d.js",
+    "@displayxr/inline3d/three": "https://cdn.jsdelivr.net/npm/@displayxr/inline3d@1.45.1/js/inline3d-three.js"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="topbar">
+  <span class="brand">SENSE<em>·</em>BREW</span>
+  <button id="b-sensors" class="on" title="V">👁 Sensor view</button>
+  <button id="b-cam" title="C">🎥 Orbit</button>
+  <button id="b-safety" title="S">🖐 Safety test</button>
+  <button id="b-speed" title="F">⏩ 1×</button>
+  <button id="b-auto" class="on" title="Walk-in customers">🚶 Walk-ins</button>
+  <button id="b-hud" title="H">▭ HUD</button>
+  <label>Depth <input id="rng-depth" type="range" min="0" max="2" step="0.05" value="1"></label>
+  <select id="sel-quality" title="Graphics quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+  <button id="b-3d" title="2D/3D">2D/3D <span id="mode">…</span></button>
+</div>
+
+<div id="left" class="panel">
+  <h3>Sensory AI · live</h3>
+  <div class="row"><span>Vision RGB-D</span><b id="r-vision"></b></div>
+  <div class="row"><span>LiDAR ×2</span><b id="r-lidar"></b></div>
+  <div class="row"><span>Force/torque</span><b id="r-ft"></b></div>
+  <div id="ft-wrap" class="bar"><i id="ft-bar"></i></div>
+  <div class="row"><span>Flow</span><b id="r-flow"></b></div>
+  <div class="row"><span>Temperature</span><b id="r-temp"></b></div>
+  <div class="safety">
+    <div>Safety <span id="r-safety" class="badge clear">CLEAR</span></div>
+    <div id="r-reason"></div>
+    <div class="speedrow"><div class="bar"><i id="r-speed"></i></div><span id="r-speedv"></span></div>
+  </div>
+  <h3>Arm joints</h3>
+  <div id="r-joints"></div>
+  <h3 style="margin-top:10px">AI event log</h3>
+  <ul id="log"></ul>
+</div>
+
+<div id="right" class="panel">
+  <h3>Order a drink <span style="opacity:.6;letter-spacing:0;text-transform:none">· keys 1–8</span></h3>
+  <div id="menu"></div>
+  <h3 style="margin-top:12px">Orders</h3>
+  <ul id="queue"></ul>
+  <div id="stats"></div>
+</div>
+
+<div id="bottom">
+  <div id="order-title"></div>
+  <div id="stages"></div>
+  <div id="step"></div>
+</div>
+<div id="toasts"></div>
+
+<div id="intro">
+  <div class="card">
+    <h1>Robot Café <em>3D</em></h1>
+    <p>A robotic coffee bar with a sensory-AI stack. A six-axis arm fetches a cup, pulls espresso, steams milk,
+      checks every drink under a vision camera, and places it in a pickup cubby. Cameras, depth, LiDAR, a wrist
+      force sensor and light curtains watch the customers, and the arm slows or stops when a hand comes close.</p>
+    <ul>
+      <li><b>Order</b> from the menu on the right (keys <kbd>1</kbd>–<kbd>8</kbd>). You walk in as the orange customer.</li>
+      <li><kbd>V</kbd> sensor view (3D detections, LiDAR, camera frustum) · <kbd>C</kbd> camera: orbit, gripper, robot vision, customer</li>
+      <li><kbd>S</kbd> safety test: a customer reaches over the counter · <kbd>F</kbd> speed 1×/2×/4× · <kbd>Space</kbd> pause · drag to orbit</li>
+    </ul>
+    <button id="b-start">Open the café</button>
+  </div>
+</div>
+<div id="loading">Loading…</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
