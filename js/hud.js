@@ -59,6 +59,8 @@ export class Hud {
       $('jv' + i).textContent = i === 5 ? (v > 0.5 ? 'closed' : 'open') : deg(v) + '°';
     });
     $('log').innerHTML = s.events.map((e) => `<li>${e}</li>`).join('');
+    const tr = g.tracker.list();
+    $('tracks').innerHTML = tr.map((t) => `<li><i style="background:#${t.riskC.toString(16).padStart(6, '0')}"></i><b>${t.id}</b><span>${t.name} · ${t.state}</span><em>${t.range.toFixed(2)} m</em></li>`).join('') || '<li class="empty">No one in view</li>';
 
     // order + timeline
     const o = b.current;

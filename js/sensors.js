@@ -229,7 +229,8 @@ export class Sensors {
     for (const p of g.crowd.list) {
       const pp = p.group.position, h = 1.78 * p.height;
       const doing = { enter: 'arriving', ordering: 'ordering', waiting: 'waiting', toCubby: 'to pickup', reach: 'picking up', retract: 'picking up', leave: 'leaving', intrude: 'REACHING IN', unintrude: 'reaching' }[p.state] || p.state;
-      list.push({ cls: 'person', c: [pp.x, h / 2, pp.z], s: [0.56, h, 0.5], text: `person ${conf(p.id, 0.94)} · ${p.name} · ${doing}` });
+      // with tracker cards on, the card is the person's label; the box keeps none
+      list.push({ cls: 'person', c: [pp.x, h / 2, pp.z], s: [0.56, h, 0.5], text: g.tracker?.mode !== 'off' ? '' : `person ${conf(p.id, 0.94)} · ${p.name} · ${doing}` });
       if (p.reach > 0.25) {
         const hp = p.handPos;
         list.push({ cls: 'hand', c: [hp.x, hp.y, hp.z], s: [0.14, 0.14, 0.14], text: `hand ${conf(p.id + 50, 0.9)}` });
@@ -247,6 +248,7 @@ export class Sensors {
       const d = list[i];
       o.b.visible = o.l.visible = !!d;
       if (!d) return;
+      o.l.visible = !!d.text;
       o.b.material = this.boxMats[d.cls];
       o.b.position.set(...d.c);
       o.b.scale.set(...d.s);

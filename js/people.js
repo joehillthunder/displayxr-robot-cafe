@@ -120,6 +120,7 @@ export class Crowd {
 
   spawn(opts = {}) {
     const p = new Person(this.game.scene, this.r, opts);
+    p.born = this.game.clock;
     if (!p.drink) p.drink = this.r.pick(this.game.menuIds);
     this.list.push(p);
     this.kioskQueue.push(p);

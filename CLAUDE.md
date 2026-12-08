@@ -26,6 +26,7 @@ also runs 2D. Live at https://joehillthunder.github.io/displayxr-robot-cafe/.
 | `js/cup.js` | Paper cup, liquid surface disc, colour mixing, ice, foam + latte art |
 | `js/people.js` | `Person` (jointed, walk/reach) and `Crowd` (spawn, kiosk queue, wait spots, pickup, safety intrusion) |
 | `js/sensors.js` | Vision camera → wall monitor RT (RGB + depth), 3D detection boxes/labels, LiDAR, safety SSM |
+| `js/tracker.js` | Person tracking: per-person data cards (track ID, state, range, motion, pose/gaze, order ETA), skeleton, gaze ray, trail, floor ring; HUD track list. Modes full/compact/off (L) |
 | `js/camera.js` | Orbit / gripper / vision / customer cameras; sets `stage.focusDist` |
 | `js/hud.js` | Sensor readouts, joints, event log, menu, queue, stage timeline, toasts |
 | `js/audio.js` | Web Audio synth: servo, grinder, pump, steam, pours, chime, alarm |
@@ -47,4 +48,5 @@ the Sunset Shores repo notes). Software GL is slow, so drive logic with `cafe.ga
 
 - Soak: `?auto&quality=low`, `simulate(60)` × 6 → about 2 drinks a minute, queue ≤ 3, no exceptions.
 - Safety: `cafe.game.crowd.intrude()` then `simulate(0.2)` × 40 → `SLOW` (or `STOP` near the gripper), then `CLEAR`.
+- Tracking: `simulate(90).tracks` lists `TRK-nnn name range state` for every person; cycle `cafe.game.tracker.cycle()`.
 - Monitor: orbit target `(-2.45, 1.85, -2.15)`, both halves (RGB, depth) must be non-black.

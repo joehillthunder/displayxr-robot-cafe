@@ -1,7 +1,8 @@
 // Boot: stage, game, toolbar and keys.
 //
 // URL params: ?auto (attract mode: slow orbit + camera tour), ?mono (force 2D), ?depth=0..2,
-// ?quality=high|medium|low, ?seed=n, ?skip=sec (fast-forward), ?nocustomers, ?cam=orbit|arm|vision|customer
+// ?quality=high|medium|low, ?seed=n, ?skip=sec (fast-forward), ?nocustomers, ?cam=orbit|arm|vision|customer,
+// ?labels=full|compact|off (person data labels)
 
 import { Stage } from './stage.js';
 import { Game } from './game.js';
@@ -35,6 +36,7 @@ const actions = {
   cam() { const n = game.camera.cycle(); $('b-cam').textContent = '🎥 ' + n; },
   speed() { game.timeScale = SPEEDS[(SPEEDS.indexOf(game.timeScale) + 1) % SPEEDS.length]; $('b-speed').textContent = '⏩ ' + game.timeScale + '×'; },
   safety() { game.crowd.intrude(); },
+  labels() { const m = game.tracker.cycle(); $('b-labels').textContent = '🏷 Labels: ' + m; $('b-labels').classList.toggle('on', m !== 'off'); game.hud.toast(m === 'off' ? 'Person data labels off' : `🏷 Person data labels: ${m}`); },
   auto() { game.autoCustomers = !game.autoCustomers; $('b-auto').classList.toggle('on', game.autoCustomers); game.hud.toast(game.autoCustomers ? 'Walk-in customers on' : 'Walk-in customers off: order from the menu'); },
   hud() { document.body.classList.toggle('nohud'); },
   async stereo() { const ok = await stage.setStereo(!stage.stereo); if (!ok) game.hud.toast('3D needs the DisplayXR browser and a 3D display', 'warn'); },
@@ -44,6 +46,7 @@ $('b-sensors').onclick = actions.sensors;
 $('b-cam').onclick = actions.cam;
 $('b-speed').onclick = actions.speed;
 $('b-safety').onclick = actions.safety;
+$('b-labels').onclick = actions.labels;
 $('b-auto').onclick = actions.auto;
 $('b-3d').onclick = actions.stereo;
 $('b-hud').onclick = actions.hud;
@@ -60,6 +63,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'c') actions.cam();
   else if (k === 'f') actions.speed();
   else if (k === 's') actions.safety();
+  else if (k === 'l') actions.labels();
   else if (k === 'h') actions.hud();
   else if (k === ' ') { e.preventDefault(); actions.pause(); }
   else if (k === 'enter' || k === 'escape') $('intro').classList.add('hidden');
@@ -79,6 +83,7 @@ if (P.has('auto')) {
   }, 16000);
 }
 if (P.has('cam')) game.camera.setMode(P.get('cam'));
+if (P.has('labels')) { game.tracker.setMode(P.get('labels')); $('b-labels').textContent = '🏷 Labels: ' + game.tracker.mode; }
 if (P.has('depth')) stage.setDepth(parseFloat(P.get('depth')));
 if (P.has('skip')) game.simulate(parseFloat(P.get('skip')));
 

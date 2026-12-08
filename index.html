@@ -46,6 +46,10 @@
   #log { list-style: none; margin: 0; padding: 0; font: 11.5px Consolas, monospace; max-height: 150px; overflow: hidden; }
   #log li { padding: 2px 0; opacity: .9; border-bottom: 1px dashed rgba(255,255,255,.06); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #log li:first-child { color: #fff; }
+  #tracks { list-style: none; margin: 0 0 6px; padding: 0; font: 11.5px Consolas, monospace; }
+  #tracks li { display: grid; grid-template-columns: 8px 62px 1fr 52px; gap: 6px; align-items: center; padding: 2px 0; white-space: nowrap; }
+  #tracks li i { width: 8px; height: 8px; border-radius: 50%; } #tracks li span { overflow: hidden; text-overflow: ellipsis; } #tracks li em { font-style: normal; text-align: right; opacity: .85; }
+  #tracks li.empty { display: block; opacity: .55; }
 
   #right { right: 12px; top: 62px; width: 290px; }
   #menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -102,6 +106,7 @@
   <button id="b-sensors" class="on" title="V">👁 Sensor view</button>
   <button id="b-cam" title="C">🎥 Orbit</button>
   <button id="b-safety" title="S">🖐 Safety test</button>
+  <button id="b-labels" class="on" title="L">🏷 Labels: full</button>
   <button id="b-speed" title="F">⏩ 1×</button>
   <button id="b-auto" class="on" title="Walk-in customers">🚶 Walk-ins</button>
   <button id="b-hud" title="H">▭ HUD</button>
@@ -123,7 +128,9 @@
     <div id="r-reason"></div>
     <div class="speedrow"><div class="bar"><i id="r-speed"></i></div><span id="r-speedv"></span></div>
   </div>
-  <h3>Arm joints</h3>
+  <h3>Tracked people</h3>
+  <ul id="tracks"></ul>
+  <h3 style="margin-top:10px">Arm joints</h3>
   <div id="r-joints"></div>
   <h3 style="margin-top:10px">AI event log</h3>
   <ul id="log"></ul>
@@ -152,7 +159,7 @@
       force sensor and light curtains watch the customers, and the arm slows or stops when a hand comes close.</p>
     <ul>
       <li><b>Order</b> from the menu on the right (keys <kbd>1</kbd>–<kbd>8</kbd>). You walk in as the orange customer.</li>
-      <li><kbd>V</kbd> sensor view (3D detections, LiDAR, camera frustum) · <kbd>C</kbd> camera: orbit, gripper, robot vision, customer</li>
+      <li><kbd>V</kbd> sensor view (3D detections, LiDAR, camera frustum) · <kbd>L</kbd> person data labels: full, compact, off · <kbd>C</kbd> camera: orbit, gripper, robot vision, customer</li>
       <li><kbd>S</kbd> safety test: a customer reaches over the counter · <kbd>F</kbd> speed 1×/2×/4× · <kbd>Space</kbd> pause · drag to orbit</li>
     </ul>
     <button id="b-start">Open the café</button>

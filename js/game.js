@@ -1,4 +1,5 @@
 // The café simulation: owns the scene pieces and steps them in a fixed order each tick.
+// Vision, the person tracker (tracker.js: per-person data labels) and the monitor run per frame.
 // Order per tick: customers move (hands update) → safety reads them and sets the arm's speed →
 // the barista advances its step → the arm moves. Vision, lidar and the monitor run once per
 // rendered frame. simulate(sec) fast-forwards deterministically (used by tests and ?skip=).
@@ -8,6 +9,7 @@ import { Arm } from './arm.js';
 import { Barista, MENU } from './barista.js';
 import { Crowd } from './people.js';
 import { Sensors } from './sensors.js';
+import { Tracker } from './tracker.js';
 import { CameraRig } from './camera.js';
 import { Hud } from './hud.js';
 
@@ -31,6 +33,7 @@ export class Game {
     this.barista = new Barista(this);
     this.crowd = new Crowd(this);
     this.sensors = new Sensors(this);
+    this.tracker = new Tracker(this);
     this.camera = new CameraRig(this, stage.canvas);
     this.sensorView = true;
     this.setPost(opts.quality);
@@ -53,6 +56,7 @@ export class Game {
       const n = Math.max(1, Math.ceil(sdt / (1 / 30)));
       for (let i = 0; i < n; i++) this.tick(sdt / n);
       this.sensors.update(dt);
+      this.tracker.update(dt);
     }
     this.camera.update(dt);
     this.audio.update(this.arm.jointSpeed, this.arm.speedScale);
@@ -71,6 +75,7 @@ export class Game {
   simulate(sec, step = 1 / 30) {
     for (let t = 0; t < sec; t += step) this.tick(step);
     this.sensors.update(step);
+    this.tracker.update(step);
     this.hud.update(1);
     return this.status();
   }
@@ -84,6 +89,7 @@ export class Game {
       current: b.current ? `${b.current.id} ${b.current.drink} step ${b.si}/${b.steps.length} ${b.stepLabel}` : null,
       queue: b.queue.map((o) => o.id + ':' + o.drink),
       people: this.crowd.list.map((p) => `${p.name}:${p.state}`),
+      tracks: this.tracker.list().map((t) => `${t.id} ${t.name} ${t.range.toFixed(2)}m ${t.state}`),
       safety: `${this.sensors.safety.state} ${this.sensors.safety.scale.toFixed(2)} ${this.sensors.safety.reason}`,
       tool: this.arm.toolPos.toArray().map((v) => +v.toFixed(3)),
       cubbies: CUBBIES.map((c) => (c.order ? `${c.order.id}${c.cup ? '*' : ''}` : '-')).join(' '),

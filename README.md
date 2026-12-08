@@ -14,6 +14,10 @@ A six-axis collaborative arm makes and serves coffee while a **sensory-AI stack*
   - Vision: a gantry RGB-D camera. Its live feed (RGB + detections | turbo depth map) plays on the wall
     monitor, and the same detections float in 3D as labelled boxes around people, hands, cups and the gripper.
   - LiDAR: two pucks on the front corners; hits on people glow orange.
+  - Person tracking: every customer gets a track (`TRK-007`) with a floating data card: state, range to the
+    gripper and zone, speed and heading or dwell time, pose and gaze, and their order with an ETA. A pose
+    skeleton, gaze ray, floor ring (green → amber → red with proximity), trajectory trail and predicted
+    path are drawn around them, and the HUD lists the live tracks. `L` cycles full / compact / off.
   - Force/torque: the wrist sensor reads the cup's weight as it fills; grip force; flow and temperature.
   - Safety: speed-and-separation monitoring. The arm slows as people come close, slows to 20% when a hand
     enters the work area or breaks a cubby's light curtain, and does a protective stop when a hand is near the
@@ -30,8 +34,9 @@ Everything is original and procedural: no model, texture or audio files. "SENSE�
 | V | Sensor view on/off (3D detections, LiDAR, camera frustum) |
 | C | Camera: orbit → gripper → robot vision → customer |
 | S | Safety test: a waiting customer reaches over the counter |
+| L | Person data labels: full → compact → off |
 | F | Speed 1× / 2× / 4× |
 | Space | Pause · H hide HUD · drag / wheel / pinch to orbit |
 
 URL params: `?auto`, `?mono`, `?depth=0..2`, `?quality=high|medium|low`, `?cam=orbit|arm|vision|customer`,
-`?skip=sec` (fast-forward), `?nocustomers`, `?seed=n`.
+`?labels=full|compact|off`, `?skip=sec` (fast-forward), `?nocustomers`, `?seed=n`.
