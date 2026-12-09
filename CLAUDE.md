@@ -50,3 +50,8 @@ the Sunset Shores repo notes). Software GL is slow, so drive logic with `cafe.ga
 - Safety: `cafe.game.crowd.intrude()` then `simulate(0.2)` × 40 → `SLOW` (or `STOP` near the gripper), then `CLEAR`.
 - Tracking: `simulate(90).tracks` lists `TRK-nnn name range state` for every person; cycle `cafe.game.tracker.cycle()`.
 - Monitor: orbit target `(-2.45, 1.85, -2.15)`, both halves (RGB, depth) must be non-black.
+
+## Performance (measured on the Leia panel, DisplayXR Browser)
+
+- **No CSS `backdrop-filter`** on HUD panels: blurring over the full woven canvas held the panel at ~27 fps.
+  Without it: 60 fps woven, labels on full. Use an opaque-enough `--glass` (.86) instead.
