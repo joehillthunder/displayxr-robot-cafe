@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Model check</title>
+<style>body{margin:0;background:#888;font:12px sans-serif}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Dev tool: renders each model from the front (+z, glTF forward) and from the right (+x), one per
+// column, so placements can pick the right turn. ?m=a,b,c  (names under ../assets/models/)
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadModel } from '../js/assets.js';
+const names = (new URLSearchParams(location.search).get('m') || 'grinder,kettle,drone,plant,sack').split(',');
+const W = 260, H = 260;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W * names.length, H * 2); r.setScissorTest(true); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9a9a9a);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.AxesHelper(0.6));
+const models = await Promise.all(names.map((n) => loadModel(n)));
+const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 50);
+models.forEach((m, i) => {
+  if (!m) return;
+  scene.add(m);
+  const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()).length();
+  for (let v = 0; v < 2; v++) {
+    cam.position.copy(c).add(v ? new THREE.Vector3(s * 1.6, s * 0.3, 0) : new THREE.Vector3(0, s * 0.3, s * 1.6));
+    cam.lookAt(c);
+    r.setViewport(i * W, (1 - v) * H, W, H); r.setScissor(i * W, (1 - v) * H, W, H);
+    r.render(scene, cam);
+  }
+  scene.remove(m);
+});
+window.done = true;
+</script></body></html>

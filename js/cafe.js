@@ -182,6 +182,9 @@ export function buildCafe(stage, drinks, quality) {
   front.position.set(0, 2.4, 2.6);
   scene.add(front);
 
+  // procedural pieces that js/models.js can swap for Tripo models (each list holds what to hide)
+  const decor = { jars: [], tables: [], plants: [], shades: [], syrups: {} };
+
   // ── room ──
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x1 - ROOM.x0, ROOM.z1 - ROOM.z0), M({ map: woodTex(7), roughness: 0.62 }));
   floor.material.map.repeat.set(5, 4);
@@ -207,9 +210,10 @@ export function buildCafe(stage, drinks, quality) {
     box(1.1, 0.04, 0.24, MATS.walnut, sx, sy, ROOM.z0 + 0.13, scene);
     for (let j = 0; j < 4; j++) {
       const x = sx - 0.39 + j * 0.26;
-      cyl(0.065, 0.065, 0.16, beanMat, x, sy + 0.08, ROOM.z0 + 0.13, scene, 16).scale.y = 0.6 + (j % 3) * 0.15;
-      cyl(0.075, 0.075, 0.2, jarMat, x, sy + 0.12, ROOM.z0 + 0.13, scene, 16).castShadow = false;
-      cyl(0.078, 0.078, 0.03, MATS.walnut, x, sy + 0.235, ROOM.z0 + 0.13, scene, 16);
+      const beans = cyl(0.065, 0.065, 0.16, beanMat, x, sy + 0.08, ROOM.z0 + 0.13, scene, 16); beans.scale.y = 0.6 + (j % 3) * 0.15;
+      const jar = cyl(0.075, 0.075, 0.2, jarMat, x, sy + 0.12, ROOM.z0 + 0.13, scene, 16); jar.castShadow = false;
+      const lid = cyl(0.078, 0.078, 0.03, MATS.walnut, x, sy + 0.235, ROOM.z0 + 0.13, scene, 16);
+      decor.jars.push({ at: new THREE.Vector3(x, sy + 0.02, ROOM.z0 + 0.13), parts: [beans, jar, lid] });
     }
   }
   // neon brand sign (original name)
@@ -284,6 +288,7 @@ export function buildCafe(stage, drinks, quality) {
     for (let i = 0; i < 4; i++) cyl(0.035, 0.03, 0.06, MATS.white, -0.21 + i * 0.14, 0.5, 0, g, 16); // warm cups on top
     // grinder
     const gr = new THREE.Group(); gr.position.set(-0.48, 0, 0.02); g.add(gr);
+    decor.grinder = gr;
     box(0.16, 0.34, 0.2, MATS.black, 0, 0.17, 0, gr);
     const hop = cyl(0.09, 0.04, 0.2, MATS.glass, 0, 0.44, 0, gr, 20); hop.castShadow = false;
     cyl(0.07, 0.035, 0.12, M({ color: 0x3b2314, roughness: 0.9 }), 0, 0.4, 0, gr, 20);
@@ -318,6 +323,7 @@ export function buildCafe(stage, drinks, quality) {
     box(0.03, 0.02, 0.18, MATS.black, 0, 0.03, 0.08, head);
     cyl(0.006, 0.006, 0.03, MATS.black, 0, 0.01, 0.165, head, 8);
     const lab = box(0.06, 0.08, 0.002, M({ color: 0xffffff, roughness: 0.6 }), 0, 0.12, 0.046, g); lab.castShadow = false;
+    decor.syrups[id] = { group: g, parts: [bottle, lab], colour: SYR[id] };
     S[id] = { group: g, head, from: polar(st.yaw, 0.6, C + 0.31) };
   }
   // vision QA station: ring light on a mast with a downward camera
@@ -418,25 +424,24 @@ export function buildCafe(stage, drinks, quality) {
 
   const tableMat = M({ color: 0xece6dc, roughness: 0.4 }), seatMat = M({ color: 0x8c5a3c, roughness: 0.6 });
   for (const [tx, tz] of [[-3.0, 2.4], [-3.4, 4.0], [3.6, 3.9]]) {
-    cyl(0.38, 0.38, 0.03, tableMat, tx, 0.74, tz, scene, 32);
-    cyl(0.03, 0.03, 0.72, MATS.darkSteel, tx, 0.37, tz, scene, 10);
-    cyl(0.2, 0.22, 0.02, MATS.darkSteel, tx, 0.01, tz, scene, 20);
+    const parts = [cyl(0.38, 0.38, 0.03, tableMat, tx, 0.74, tz, scene, 32), cyl(0.03, 0.03, 0.72, MATS.darkSteel, tx, 0.37, tz, scene, 10), cyl(0.2, 0.22, 0.02, MATS.darkSteel, tx, 0.01, tz, scene, 20)];
     for (let k = 0; k < 2; k++) {
       const a = k * Math.PI + 0.4;
       const sx = tx + Math.sin(a) * 0.62, sz = tz + Math.cos(a) * 0.62;
-      cyl(0.17, 0.17, 0.05, seatMat, sx, 0.46, sz, scene, 20);
-      cyl(0.025, 0.025, 0.44, MATS.darkSteel, sx, 0.22, sz, scene, 8);
+      parts.push(cyl(0.17, 0.17, 0.05, seatMat, sx, 0.46, sz, scene, 20), cyl(0.025, 0.025, 0.44, MATS.darkSteel, sx, 0.22, sz, scene, 8));
     }
+    decor.tables.push({ at: new THREE.Vector3(tx, 0, tz), parts });
   }
   const potMat = M({ color: 0xc4b6a4, roughness: 0.8 }), leafMat = M({ color: 0x3d7a3a, roughness: 0.7 });
   const r = rng(4);
   for (const [px, pz] of [[-4.6, -1.8], [4.6, -1.8], [-4.6, 4.8], [-1.9, -1.9], [1.9, -1.9]]) {
-    cyl(0.2, 0.15, 0.4, potMat, px, 0.2, pz, scene, 18);
+    const parts = [cyl(0.2, 0.15, 0.4, potMat, px, 0.2, pz, scene, 18)];
+    decor.plants.push({ at: new THREE.Vector3(px, 0, pz), parts });
     for (let i = 0; i < 9; i++) {
       const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), leafMat);
       leaf.position.set(px + (r() - 0.5) * 0.3, 0.55 + r() * 0.5, pz + (r() - 0.5) * 0.3);
       leaf.scale.set(1, 1.4, 0.5); leaf.rotation.set(r() * 3, r() * 3, r() * 3);
-      leaf.castShadow = true; scene.add(leaf);
+      leaf.castShadow = true; scene.add(leaf); parts.push(leaf);
     }
   }
   // door frame on the right wall
@@ -455,9 +460,10 @@ export function buildCafe(stage, drinks, quality) {
     shade.castShadow = false;
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), M({ color: 0, emissive: 0xffc88a, emissiveIntensity: 5 }));
     bulb.position.set(x, 2.14, 0.1); scene.add(bulb);
+    decor.shades.push({ at: new THREE.Vector3(x, 2.28, 0.1), parts: [shade] });
   }
 
-  return { stations: S, ring, monitor, screen, overheadCam, lidars, kiosk: { group: kiosk, tex: kTex }, neon };
+  return { stations: S, ring, monitor, screen, overheadCam, lidars, kiosk: { group: kiosk, tex: kTex }, neon, decor };
 }
 
 /** Repaint a cubby's name strip: idle, busy (being made) or ready (green). */

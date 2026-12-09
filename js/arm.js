@@ -111,7 +111,10 @@ export class Arm {
     this.to = { ...to };
     const dy = Math.abs(angleDiff(this.from.yaw, to.yaw)) * 0.55;
     const d = dy + Math.abs(to.r - this.from.r) + Math.abs(to.y - this.from.y);
-    this.dur = (0.45 + d / 0.62) / speed;
+    // a swing between stations first pulls the cup straight back out of the machine's recess, swings
+    // at a shorter reach (clear of every station's front), then pushes it in: like a barista would
+    this.retract = Math.abs(angleDiff(this.from.yaw, to.yaw)) > 0.14 ? Math.max(0, Math.min(this.from.r, to.r) - Math.max(0.36, Math.min(this.from.r, to.r) - 0.17)) : 0;
+    this.dur = (0.45 + d / 0.62 + (this.retract ? 0.7 : 0)) / speed;
     this.lift = lift;
     this.t = 0;
     this.done = false;
@@ -127,9 +130,19 @@ export class Arm {
       this.t = Math.min(1, this.t + k / this.dur);
       const e = smooth(smooth(this.t));
       const a = this.from, b = this.to;
-      this.pose.yaw = a.yaw + angleDiff(a.yaw, b.yaw) * e;
-      this.pose.r = lerp(a.r, b.r, e);
-      this.pose.y = lerp(a.y, b.y, e) + Math.sin(Math.PI * e) * this.lift;
+      if (this.retract) {
+        const tt = this.t, ph = (t0, t1) => smooth(clamp((tt - t0) / (t1 - t0), 0, 1));
+        const rIn = Math.min(a.r, b.r) - this.retract;
+        // lift off the drip tray, pull back, swing, push in, then set down: the cup clears each tray lip
+        const L = Math.max(this.lift, 0.05);
+        this.pose.yaw = a.yaw + angleDiff(a.yaw, b.yaw) * ph(0.3, 0.7);
+        this.pose.r = tt < 0.5 ? lerp(a.r, rIn, ph(0.1, 0.35)) : lerp(rIn, b.r, ph(0.65, 0.9));
+        this.pose.y = lerp(a.y, b.y, ph(0.3, 0.7)) + L * (tt < 0.5 ? ph(0, 0.12) : 1 - ph(0.9, 1));
+      } else {
+        this.pose.yaw = a.yaw + angleDiff(a.yaw, b.yaw) * e;
+        this.pose.r = lerp(a.r, b.r, e);
+        this.pose.y = lerp(a.y, b.y, e) + Math.sin(Math.PI * e) * this.lift;
+      }
       if (this.t >= 1) this.done = true;
     } else if (this.tracking) {
       const f = 1 - Math.exp(-k * 1.6);

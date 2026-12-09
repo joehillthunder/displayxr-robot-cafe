@@ -8,6 +8,7 @@ import { Stage } from './stage.js';
 import { Game } from './game.js';
 import { Audio } from './audio.js';
 import { CAM_MODES, CAM_NAMES } from './camera.js';
+import { loadCafeModels } from './models.js';
 
 const P = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -21,6 +22,8 @@ const game = new Game(stage, audio, {
   autoCustomers: !P.has('nocustomers'),
 });
 window.cafe = { game, stage, audio };
+// Tripo models replace the procedural stand-ins once loaded (?nomodels keeps the procedural café)
+game.ready = P.has('nomodels') ? Promise.resolve([]) : loadCafeModels(game);
 
 game.order = (id) => {
   game.youCount = (game.youCount || 0) + 1;
